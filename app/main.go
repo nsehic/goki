@@ -1,14 +1,17 @@
 package main
 
 import (
-	"fmt"
 	"log/slog"
 	"net"
 	"os"
+
+	"github.com/codecrafters-io/redis-starter-go/iohelper"
 )
 
 func handleConnection(conn net.Conn) {
-	defer conn.Close()
+	defer iohelper.HandleClose(conn, func(err error) {
+		slog.Error("Failed to close connection", "err", err)
+	})
 
 	buf := make([]byte, 1024)
 	for {
@@ -26,10 +29,12 @@ func handleConnection(conn net.Conn) {
 func main() {
 	listener, err := net.Listen("tcp", "0.0.0.0:6379")
 	if err != nil {
-		fmt.Println("Failed to bind to port 6379")
+		slog.Error("Failed to bind to port 6379")
 		os.Exit(1)
 	}
-	defer listener.Close()
+	defer iohelper.HandleClose(listener, func(err error) {
+		slog.Error("Failed to close listener", "err", err)
+	})
 
 	for {
 		conn, err := listener.Accept()
