@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"log/slog"
 	"net"
@@ -11,13 +10,15 @@ import (
 func handleConnection(conn net.Conn) {
 	defer conn.Close()
 
-	scanner := bufio.NewScanner(conn)
-	for scanner.Scan() {
-		message := scanner.Text()
-		slog.Info("Received message", "message", message)
-
-		if _, err := fmt.Fprintf(conn, "+PONG\r\n"); err != nil {
-			slog.Warn("Failed to write to connection", "err", err.Error())
+	buf := make([]byte, 1024)
+	for {
+		_, err := conn.Read(buf)
+		if err != nil {
+			slog.Info("Connection closed")
+			break
+		}
+		if _, err := conn.Write([]byte("+PONG\r\n")); err != nil {
+			slog.Warn("Failed to write response", "err", err.Error())
 		}
 	}
 }
