@@ -10,8 +10,18 @@ import (
 func handleConnection(conn net.Conn) {
 	defer conn.Close()
 
-	if _, err := fmt.Fprintf(conn, "+PONG\r\n"); err != nil {
-		slog.Warn("Failed to write to connection", "err", err.Error())
+	var buf []byte
+
+	for {
+		_, err := conn.Read(buf)
+		if err != nil {
+			slog.Warn("Failed to read from connection", "err", err.Error())
+			continue
+		}
+
+		if _, err := fmt.Fprintf(conn, "+PONG\r\n"); err != nil {
+			slog.Warn("Failed to write to connection", "err", err.Error())
+		}
 	}
 }
 
